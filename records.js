@@ -1,3 +1,4 @@
+const ProfileChangeRequest = require('./models/ProfileChangeRequest');
 const cors = require('cors');
 require('dotenv').config();
 
@@ -394,6 +395,184 @@ app.get('/records/:id/versions', verifyToken, async (req, res) => {
 
         res.status(500).json({
             message: 'Error fetching version history'
+        });
+    }
+});
+    // VIEW PROFILE CHANGE REQUESTS
+app.get('/profile-change-requests', verifyToken, async (req, res) => {
+    try {
+        let requests;
+
+        if (req.user.role === 'EDITOR') {
+            requests = await ProfileChangeRequest.find()
+                .populate('userId', 'name email role')
+                .populate('reviewedBy', 'name email')
+                .sort({ createdAt: -1 });
+        } else {
+            requests = await ProfileChangeRequest.find({
+                userId: req.user.userId
+            }).sort({ createdAt: -1 });
+        }
+
+        res.status(200).json(requests);
+
+    } catch (error) {
+        console.error('Profile request fetching error:', error);
+
+        res.status(500).json({
+            message: 'Error fetching profile change requests'
+        });
+    }
+});
+
+
+// VIEWER SUBMITS PROFILE CHANGE REQUEST
+app.post('/profile-change-requests', verifyToken, async (req, res) => {
+    try {
+        if (req.user.role !== 'VIEWER') {
+            return res.status(403).json({
+                message: 'Only viewers can submit profile change requests'
+            });
+        }
+
+        const { name, email } = req.body;
+
+        if (
+            typeof name !== 'string' ||
+            typeof email !== 'string' ||
+            !name.trim() ||
+            !email.trim()
+        ) {
+            return res.status(400).json({
+                message: 'Name and email are required'
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailPattern.test(normalizedEmail)) {
+            return res.status(400).json({
+                message: 'Enter a valid email address'
+            });
+        }
+
+        const existingUser = await User.findOne({
+            email: normalizedEmail,
+            _id: { $ne: req.user.userId }
+        });
+
+        if (existingUser) {
+            return res.status(409).json({
+                message: 'This email address is already registered'
+            });
+        }
+
+        const pendingRequest = await ProfileChangeRequest.findOne({
+            userId: req.user.userId,
+            status: 'PENDING'
+        });
+
+        if (pendingRequest) {
+            return res.status(409).json({
+                message: 'You already have a pending profile change request'
+            });
+        }
+
+        const request = new ProfileChangeRequest({
+            userId: req.user.userId,
+            requestedName: name.trim(),
+            requestedEmail: normalizedEmail
+        });
+
+        await request.save();
+
+        res.status(201).json({
+            message: 'Profile change request submitted successfully',
+            data: request
+        });
+
+    } catch (error) {
+        console.error('Profile request submission error:', error);
+
+        res.status(500).json({
+            message: 'Error submitting profile change request'
+        });
+    }
+});
+
+
+// EDITOR APPROVES OR REJECTS PROFILE CHANGE REQUEST
+app.patch('/profile-change-requests/:id', verifyToken, verifyEditor, async (req, res) => {
+    try {
+        const { status } = req.body;
+
+        if (!['APPROVED', 'REJECTED'].includes(status)) {
+            return res.status(400).json({
+                message: 'Invalid decision'
+            });
+        }
+
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({
+                message: 'Invalid request ID'
+            });
+        }
+
+        const changeRequest = await ProfileChangeRequest.findOne({
+            _id: req.params.id,
+            status: 'PENDING'
+        });
+
+        if (!changeRequest) {
+            return res.status(404).json({
+                message: 'Pending request not found'
+            });
+        }
+
+        if (status === 'APPROVED') {
+            const viewer = await User.findById(changeRequest.userId);
+
+            if (!viewer || viewer.role !== 'VIEWER') {
+                return res.status(404).json({
+                    message: 'Viewer account not found'
+                });
+            }
+
+            const emailOwner = await User.findOne({
+                email: changeRequest.requestedEmail,
+                _id: { $ne: viewer._id }
+            });
+
+            if (emailOwner) {
+                return res.status(409).json({
+                    message: 'Requested email is already used by another account'
+                });
+            }
+
+            viewer.name = changeRequest.requestedName;
+            viewer.email = changeRequest.requestedEmail;
+
+            await viewer.save();
+        }
+
+        changeRequest.status = status;
+        changeRequest.reviewedBy = req.user.userId;
+        changeRequest.reviewedAt = new Date();
+
+        await changeRequest.save();
+
+        res.status(200).json({
+            message: `Profile change request ${status.toLowerCase()} successfully`,
+            data: changeRequest
+        });
+
+    } catch (error) {
+        console.error('Profile request decision error:', error);
+
+        res.status(500).json({
+            message: 'Error processing profile change request'
         });
     }
 });

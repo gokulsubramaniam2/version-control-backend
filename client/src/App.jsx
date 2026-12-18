@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './App.css'
+import ProfileRequests from './ProfileRequests'
+
 
 const API_URL = 'http://localhost:3000'
 
@@ -504,6 +506,10 @@ function App() {
                   <div><span>Account ID</span><strong className="id-text">{profile?._id}</strong></div>
                 </div>
               </section>
+                     <ProfileRequests
+                          isEditor={isEditor}
+                                     profile={profile}
+                                                        />
 
               <section className="panel">
                 <div className="panel-heading">
