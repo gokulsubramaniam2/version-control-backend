@@ -17,6 +17,11 @@ const profileChangeRequestSchema = new mongoose.Schema({
         trim: true,
         lowercase: true
     },
+    requestedDepartment: {
+        type: String,
+        required: true,
+        trim: true
+    },
     status: {
         type: String,
         enum: ['PENDING', 'APPROVED', 'REJECTED'],

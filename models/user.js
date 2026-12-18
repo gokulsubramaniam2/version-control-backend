@@ -18,6 +18,11 @@ const userSchema = new mongoose.Schema({
         type: String,
         enum: ['EDITOR', 'VIEWER'],
         required: true
+    },
+    department: {
+        type: String,
+        default: '',
+        trim: true
     }
 }, {
     timestamps: true

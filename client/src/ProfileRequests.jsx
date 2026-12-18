@@ -7,6 +7,7 @@ function ProfileRequests({ isEditor, profile }) {
     const [requests, setRequests] = useState([])
     const [name, setName] = useState(profile?.name || '')
     const [email, setEmail] = useState(profile?.email || '')
+    const [department, setDepartment] = useState(profile?.department || '')
     const [message, setMessage] = useState('')
     const [success, setSuccess] = useState('')
     const [loading, setLoading] = useState(false)
@@ -38,10 +39,10 @@ function ProfileRequests({ isEditor, profile }) {
     }, [token])
 
     useEffect(() => {
-        setName(profile?.name || '')
-        setEmail(profile?.email || '')
-    }, [profile])
-
+    setName(profile?.name || '')
+    setEmail(profile?.email || '')
+    setDepartment(profile?.department || '')
+}, [profile])
     useEffect(() => {
         loadRequests()
     }, [loadRequests])
@@ -64,7 +65,8 @@ function ProfileRequests({ isEditor, profile }) {
                     },
                     body: JSON.stringify({
                         name,
-                        email
+                        email,
+                        department 
                     })
                 }
             )
@@ -179,6 +181,17 @@ function ProfileRequests({ isEditor, profile }) {
                             required
                         />
                     </label>
+                    <label>
+                          Requested department
+
+                         <input
+                            type="text"
+                            value={department}
+                            onChange={(event) => setDepartment(event.target.value)}
+                            placeholder="Enter your department"
+                            required
+                                        />
+                    </label>
 
                     <button
                         className="primary-button"
@@ -220,6 +233,9 @@ function ProfileRequests({ isEditor, profile }) {
                                         <span>
                                             Current email: {request.userId?.email || 'Unavailable'}
                                         </span>
+                                        <span>
+    Current department: {request.userId?.department || 'Not specified'}
+</span>
                                     </>
                                 )}
 
@@ -230,6 +246,9 @@ function ProfileRequests({ isEditor, profile }) {
                                 <span>
                                     Requested email: {request.requestedEmail}
                                 </span>
+                                <span>
+    Requested department: {request.requestedDepartment || 'Not specified'}
+</span>
 
                                 <span>
                                     Submitted: {new Date(request.createdAt).toLocaleString()}

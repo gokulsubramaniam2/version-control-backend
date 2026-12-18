@@ -405,7 +405,7 @@ app.get('/profile-change-requests', verifyToken, async (req, res) => {
 
         if (req.user.role === 'EDITOR') {
             requests = await ProfileChangeRequest.find()
-                .populate('userId', 'name email role')
+               .populate('userId', 'name email role department')
                 .populate('reviewedBy', 'name email')
                 .sort({ createdAt: -1 });
         } else {
@@ -426,6 +426,7 @@ app.get('/profile-change-requests', verifyToken, async (req, res) => {
 });
 
 
+
 // VIEWER SUBMITS PROFILE CHANGE REQUEST
 app.post('/profile-change-requests', verifyToken, async (req, res) => {
     try {
@@ -435,16 +436,18 @@ app.post('/profile-change-requests', verifyToken, async (req, res) => {
             });
         }
 
-        const { name, email } = req.body;
+        const { name, email, department } = req.body;
 
         if (
             typeof name !== 'string' ||
             typeof email !== 'string' ||
+            typeof department !== 'string' ||
             !name.trim() ||
-            !email.trim()
+            !email.trim() ||
+            !department.trim()
         ) {
             return res.status(400).json({
-                message: 'Name and email are required'
+                message: 'Name, email and department are required'
             });
         }
 
@@ -483,7 +486,8 @@ app.post('/profile-change-requests', verifyToken, async (req, res) => {
         const request = new ProfileChangeRequest({
             userId: req.user.userId,
             requestedName: name.trim(),
-            requestedEmail: normalizedEmail
+            requestedEmail: normalizedEmail,
+            requestedDepartment: department.trim()
         });
 
         await request.save();
@@ -553,6 +557,7 @@ app.patch('/profile-change-requests/:id', verifyToken, verifyEditor, async (req,
 
             viewer.name = changeRequest.requestedName;
             viewer.email = changeRequest.requestedEmail;
+            viewer.department = changeRequest.requestedDepartment;
 
             await viewer.save();
         }

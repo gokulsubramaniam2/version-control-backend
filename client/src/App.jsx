@@ -503,6 +503,7 @@ function App() {
                   <div><span>Name</span><strong>{profile?.name}</strong></div>
                   <div><span>Email</span><strong>{profile?.email}</strong></div>
                   <div><span>Role</span><strong>{profile?.role}</strong></div>
+                  <div><span>Department</span><strong>{profile?.department || 'Not specified'}</strong></div>
                   <div><span>Account ID</span><strong className="id-text">{profile?._id}</strong></div>
                 </div>
               </section>
