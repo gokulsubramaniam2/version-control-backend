@@ -8,9 +8,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const Record = require('./models/Record');
-const Version = require('./models/Version');
-const User = require('./models/User');
-
+const Version = require('./models/version');
+const User = require('./models/user');
 const { verifyToken, verifyEditor } = require('./auth');
 
 const app = express();
