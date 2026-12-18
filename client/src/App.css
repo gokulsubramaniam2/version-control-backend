@@ -22,3 +22,6 @@
   background: white;
   color: #111827;
 }
+.dashboard-item {
+  cursor: pointer;
+}
